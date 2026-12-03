@@ -1,0 +1,141 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  ADMIN // Maestro / Administrador
+  USER  // Estudiante
+}
+
+enum AssignmentStatus {
+  ASSIGNED
+  IN_PROGRESS
+  COMPLETED
+}
+
+// ==========================================
+// DATOS MAESTROS (Configuración y Catálogos)
+// ==========================================
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role     @default(USER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  // Relaciones Docente
+  courses       Course[]       @relation("TeacherCourses")
+  decodables    Decodable[]    @relation("TeacherDecodables")
+  conversations Conversation[]
+
+  // Relación Estudiante
+  studentProfile StudentProfile?
+
+  @@index([role])
+}
+
+model Course {
+  id         String           @id @default(uuid())
+  name       String
+  gradeLevel String // Ej: "Kindergarten", "1st Grade"
+  teacherId  String
+  teacher    User             @relation("TeacherCourses", fields: [teacherId], references: [id], onDelete: Cascade)
+  students   StudentProfile[]
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  @@index([teacherId])
+}
+
+model StudentProfile {
+  id           String       @id @default(uuid())
+  userId       String       @unique
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courseId     String
+  course       Course       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  phonicsLevel String // Ej: "CVC Short A", "Digraphs (sh, ch, th)"
+  notes        String?
+  assignments  Assignment[]
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@index([courseId])
+}
+
+model Decodable {
+  id              String       @id @default(uuid())
+  title           String
+  targetPhonics   String // Patrón fonético trabajado
+  allowedPatterns String[] // Ej: ["CVC", "Short A"]
+  sightWords      String[] // Palabras de vista autorizadas
+  pages           Json // Array de páginas: [{ "pageNumber": 1, "text": "..." }]
+  comprehensionQ  Json // Array de preguntas: [{ "question": "...", "answer": "..." }]
+  createdById     String
+  createdBy       User         @relation("TeacherDecodables", fields: [createdById], references: [id], onDelete: Cascade)
+  assignments     Assignment[]
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([createdById])
+}
+
+model AssistantConfig {
+  id                    String   @id @default("default")
+  assistantName         String   @default("PhonicsExpert AI")
+  chatSystemPrompt      String   @db.Text
+  decodableSystemPrompt String   @db.Text
+  temperature           Float    @default(0.4)
+  maxHistoryMessages    Int      @default(10)
+  updatedAt             DateTime @updatedAt
+}
+
+// ==========================================
+// DATOS TRANSACCIONALES (Operaciones y Chats)
+// ==========================================
+
+model Assignment {
+  id          String           @id @default(uuid())
+  studentId   String
+  student     StudentProfile   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  decodableId String
+  decodable   Decodable        @relation(fields: [decodableId], references: [id], onDelete: Cascade)
+  status      AssignmentStatus @default(ASSIGNED)
+  assignedAt  DateTime         @default(now())
+  completedAt DateTime?
+
+  @@unique([studentId, decodableId])
+  @@index([studentId])
+  @@index([decodableId])
+}
+
+model Conversation {
+  id        String    @id @default(uuid())
+  title     String
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages  Message[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([userId])
+}
+
+model Message {
+  id             String       @id @default(uuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String // "user" | "assistant" | "system"
+  content        String       @db.Text
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId])
+}
