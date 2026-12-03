@@ -2,7 +2,14 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Loader2, Sparkles, BookOpenCheck, CheckCircle2 } from "lucide-react";
+import {
+  Loader2,
+  Sparkles,
+  BookOpenCheck,
+  CheckCircle2,
+  ListFilter,
+  PenLine,
+} from "lucide-react";
 import { toast } from "sonner";
 import {
   Dialog,
@@ -17,6 +24,22 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  PHONICS_CATALOG,
+  PHONICS_STAGE_GROUPS,
+  findPhonicsPatternById,
+  findPhonicsPatternByLabel,
+} from "@/lib/phonics-catalog";
 
 export interface TargetStudentInfo {
   id: string;
@@ -32,38 +55,23 @@ interface GenerateDecodableDialogProps {
   onCreated: () => void;
 }
 
-const PHONICS_PRESETS = [
-  {
-    label: "CVC Short A",
-    patterns: "CVC, Short A, m, s, t, p, c, n, r",
-    sightWords: "the, is, a, on",
-  },
-  {
-    label: "CVC Short I & O",
-    patterns: "CVC, Short I, Short O, p, b, d, g, t, n",
-    sightWords: "the, is, in, a, has",
-  },
-  {
-    label: "Digraphs (sh, ch, th)",
-    patterns: "CVC, sh, ch, th",
-    sightWords: "the, is, was, to, and",
-  },
-  {
-    label: "Magic E (CVCe Long A)",
-    patterns: "CVC, CVCe a_e",
-    sightWords: "the, said, have, was, to",
-  },
-];
-
 export function GenerateDecodableDialog({
   open,
   onOpenChange,
   student,
   onCreated,
 }: GenerateDecodableDialogProps) {
-  const [targetPhonics, setTargetPhonics] = useState("");
-  const [allowedPatterns, setAllowedPatterns] = useState("");
-  const [sightWords, setSightWords] = useState("the, is, a, on");
+  const [inputMode, setInputMode] = useState<"catalog" | "manual">("catalog");
+  const [selectedPatternId, setSelectedPatternId] = useState<string>(
+    PHONICS_CATALOG[0].id
+  );
+  const [targetPhonics, setTargetPhonics] = useState(PHONICS_CATALOG[0].label);
+  const [allowedPatterns, setAllowedPatterns] = useState(
+    PHONICS_CATALOG[0].allowedPatterns.join(", ")
+  );
+  const [sightWords, setSightWords] = useState(
+    PHONICS_CATALOG[0].defaultSightWords.join(", ")
+  );
   const [theme, setTheme] = useState("animales amigables y aventuras cotidianas");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -73,19 +81,49 @@ export function GenerateDecodableDialog({
     provider: string;
   } | null>(null);
 
+  const selectedCatalogItem =
+    findPhonicsPatternById(selectedPatternId) ?? PHONICS_CATALOG[0];
+
   useEffect(() => {
     if (student && open) {
-      setTargetPhonics(student.phonicsLevel);
-      setAllowedPatterns(student.phonicsLevel);
+      const matched = findPhonicsPatternByLabel(student.phonicsLevel);
+      if (matched) {
+        setInputMode("catalog");
+        setSelectedPatternId(matched.id);
+        setTargetPhonics(matched.label);
+        setAllowedPatterns(matched.allowedPatterns.join(", "));
+        setSightWords(matched.defaultSightWords.join(", "));
+      } else {
+        setInputMode("manual");
+        setTargetPhonics(student.phonicsLevel);
+        setAllowedPatterns(student.phonicsLevel);
+        setSightWords("the, is, a, on");
+      }
       setError(null);
       setCreatedBook(null);
     }
   }, [student, open]);
 
-  const applyPreset = (preset: (typeof PHONICS_PRESETS)[number]) => {
-    setTargetPhonics(preset.label);
-    setAllowedPatterns(preset.patterns);
-    setSightWords(preset.sightWords);
+  const handleSelectCatalogPattern = (patternId: string) => {
+    setSelectedPatternId(patternId);
+    const item = findPhonicsPatternById(patternId);
+    if (item) {
+      setTargetPhonics(item.label);
+      setAllowedPatterns(item.allowedPatterns.join(", "));
+      setSightWords(item.defaultSightWords.join(", "));
+    }
+  };
+
+  const handleModeChange = (next: string) => {
+    const mode = next as "catalog" | "manual";
+    setInputMode(mode);
+    if (mode === "catalog") {
+      const item =
+        findPhonicsPatternById(selectedPatternId) ?? PHONICS_CATALOG[0];
+      setTargetPhonics(item.label);
+      setAllowedPatterns(item.allowedPatterns.join(", "));
+      setSightWords(item.defaultSightWords.join(", "));
+    }
   };
 
   const handleGenerate = async (e: React.FormEvent) => {
@@ -94,17 +132,27 @@ export function GenerateDecodableDialog({
     setError(null);
     setLoading(true);
 
+    const activeTargetPhonics =
+      inputMode === "catalog"
+        ? selectedCatalogItem.label
+        : targetPhonics.trim();
+
+    const activeAllowedPatterns =
+      inputMode === "catalog"
+        ? selectedCatalogItem.allowedPatterns
+        : allowedPatterns
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean);
+
     try {
       const res = await fetch("/api/decodables/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           studentId: student.id,
-          targetPhonics: targetPhonics.trim(),
-          allowedPatterns: allowedPatterns
-            .split(",")
-            .map((s) => s.trim())
-            .filter(Boolean),
+          targetPhonics: activeTargetPhonics,
+          allowedPatterns: activeAllowedPatterns,
           allowedSightWords: sightWords
             .split(",")
             .map((s) => s.trim())
@@ -130,7 +178,9 @@ export function GenerateDecodableDialog({
         title: data.decodable.title,
         provider: data.meta?.provider || "ai",
       });
-      toast.success(`"${data.decodable.title}" generado y asignado a ${student.name}.`);
+      toast.success(
+        `"${data.decodable.title}" generado y asignado a ${student.name}.`
+      );
       onCreated();
     } catch {
       setError("Error de conexión al generar el libro.");
@@ -141,7 +191,7 @@ export function GenerateDecodableDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-primary" />
@@ -195,48 +245,113 @@ export function GenerateDecodableDialog({
               </Alert>
             )}
 
-            <div className="space-y-2">
-              <Label className="text-xs text-muted-foreground">
-                Plantillas rápidas de nivel fonético
-              </Label>
-              <div className="flex flex-wrap gap-1.5">
-                {PHONICS_PRESETS.map((preset) => (
-                  <Badge
-                    key={preset.label}
-                    variant={
-                      targetPhonics === preset.label ? "default" : "secondary"
-                    }
-                    className="cursor-pointer"
-                    onClick={() => applyPreset(preset)}
+            <Tabs value={inputMode} onValueChange={handleModeChange}>
+              <TabsList className="grid w-full grid-cols-2">
+                <TabsTrigger value="catalog" className="gap-1.5">
+                  <ListFilter className="h-4 w-4" />
+                  Escoger de la lista
+                </TabsTrigger>
+                <TabsTrigger value="manual" className="gap-1.5">
+                  <PenLine className="h-4 w-4" />
+                  Rellenar manualmente
+                </TabsTrigger>
+              </TabsList>
+
+              {/* Modo 1: Catálogo determinístico Scope & Sequence */}
+              <TabsContent value="catalog" className="mt-4 space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="catalogPattern">
+                    Patrón fonético (Scope &amp; Sequence)
+                  </Label>
+                  <Select
+                    value={selectedPatternId}
+                    onValueChange={handleSelectCatalogPattern}
                   >
-                    {preset.label}
-                  </Badge>
-                ))}
-              </div>
-            </div>
+                    <SelectTrigger id="catalogPattern">
+                      <SelectValue placeholder="Selecciona un patrón fonético" />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-72">
+                      {PHONICS_STAGE_GROUPS.map((group) => (
+                        <SelectGroup key={group.stage}>
+                          <SelectLabel>{group.stage}</SelectLabel>
+                          {group.items.map((item) => (
+                            <SelectItem key={item.id} value={item.id}>
+                              {item.label}
+                            </SelectItem>
+                          ))}
+                        </SelectGroup>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="targetPhonics">Patrón fonético objetivo</Label>
-              <Input
-                id="targetPhonics"
-                value={targetPhonics}
-                onChange={(e) => setTargetPhonics(e.target.value)}
-                placeholder="Ej. CVC Short A"
-                required
-              />
-            </div>
+                <div className="rounded-lg border bg-secondary/40 p-3.5 space-y-2.5 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-foreground">
+                      {selectedCatalogItem.stage}
+                    </span>
+                    <Badge variant="outline" className="text-[11px]">
+                      Catálogo determinístico
+                    </Badge>
+                  </div>
+                  <p className="text-muted-foreground">
+                    {selectedCatalogItem.description}
+                  </p>
+                  <div className="space-y-1">
+                    <span className="font-medium text-foreground">
+                      Grafemas y reglas permitidas:
+                    </span>
+                    <div className="flex flex-wrap gap-1">
+                      {selectedCatalogItem.allowedPatterns.map((p) => (
+                        <Badge
+                          key={p}
+                          variant="secondary"
+                          className="font-mono text-[11px]"
+                        >
+                          {p}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <span className="font-medium text-foreground">
+                      Ejemplos decodificables:
+                    </span>
+                    <p className="font-reader text-muted-foreground">
+                      {selectedCatalogItem.exampleWords.join(", ")}
+                    </p>
+                  </div>
+                </div>
+              </TabsContent>
 
-            <div className="space-y-2">
-              <Label htmlFor="allowedPatterns">
-                Consonantes / patrones permitidos (separados por coma)
-              </Label>
-              <Input
-                id="allowedPatterns"
-                value={allowedPatterns}
-                onChange={(e) => setAllowedPatterns(e.target.value)}
-                placeholder="Ej. CVC, Short A, m, s, t, p, c"
-              />
-            </div>
+              {/* Modo 2: Ingreso manual */}
+              <TabsContent value="manual" className="mt-4 space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="targetPhonics">
+                    Patrón fonético objetivo
+                  </Label>
+                  <Input
+                    id="targetPhonics"
+                    value={targetPhonics}
+                    onChange={(e) => setTargetPhonics(e.target.value)}
+                    placeholder="Ej. CVC Short A con consonantes m, s, t, p"
+                    required={inputMode === "manual"}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="allowedPatterns">
+                    Consonantes / patrones permitidos (separados por coma)
+                  </Label>
+                  <Input
+                    id="allowedPatterns"
+                    value={allowedPatterns}
+                    onChange={(e) => setAllowedPatterns(e.target.value)}
+                    placeholder="Ej. CVC, Short A, m, s, t, p, c"
+                  />
+                </div>
+              </TabsContent>
+            </Tabs>
 
             <div className="space-y-2">
               <Label htmlFor="sightWords">

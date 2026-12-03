@@ -75,7 +75,7 @@ Plataforma educativa Full Stack construida con **Next.js (App Router)**, **React
    - `NEXTAUTH_URL`: `http://localhost:3000` (o la URL de Vercel en producción).
    - `AI_PROVIDER`: `groq` (o `openai` / `gemini` / `ollama` / `mock`).
    - `AI_PROVIDER_API_KEY`: Clave secreta del proveedor de IA.
-   - `AI_MODEL_NAME`: Ej. `llama-3.3-70b-versatile`.
+   - `AI_MODEL_NAME`: Ej. `gemini-3.5-flash-lite` (Gemini) o `llama-3.3-70b-versatile` (Groq).
 
 3. **Ejecutar migraciones y seed inicial**:
    ```bash
@@ -89,7 +89,11 @@ Plataforma educativa Full Stack construida con **Next.js (App Router)**, **React
    npm run dev
    ```
 
-### Cuentas creadas por el seed
+### Cuentas de prueba (acceso directo)
+- **Profesor (`ADMIN`) — Profe Felipe**: `felipe.cadavidr+profesor@udea.edu.co` / `Wc2zwx3AvU9`
+- **Estudiante (`USER`) — Juanito Perez**: `felipe.cadavidr+estudiante@udea.edu.co` / `Wc2zwx3AvU9`
+
+### Cuentas adicionales creadas por el seed
 - **Maestro (`ADMIN`)**: `maestro@rooreads.edu` / `Teacher123!`
 - **Estudiante 1 (`USER`)**: `sofia@rooreads.edu` / `Student123!`
 - **Estudiante 2 (`USER`)**: `tomas@rooreads.edu` / `Student123!`

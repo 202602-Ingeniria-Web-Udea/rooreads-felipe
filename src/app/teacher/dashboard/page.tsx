@@ -55,6 +55,7 @@ import {
   GenerateDecodableDialog,
   type TargetStudentInfo,
 } from "@/components/teacher/generate-decodable-dialog";
+import { PhonicsLevelSelector } from "@/components/teacher/phonics-level-selector";
 
 interface AssignmentItem {
   id: string;
@@ -567,36 +568,30 @@ export default function TeacherDashboardPage() {
                 />
               </div>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label>Curso</Label>
-                <Select
-                  value={studentCourseId}
-                  onValueChange={setStudentCourseId}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Selecciona un curso" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {courses.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>
-                        {c.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="stPhonics">Nivel fonético</Label>
-                <Input
-                  id="stPhonics"
-                  value={studentPhonics}
-                  onChange={(e) => setStudentPhonics(e.target.value)}
-                  placeholder="Ej. CVC Short A"
-                  required
-                />
-              </div>
+            <div className="space-y-1.5">
+              <Label>Curso</Label>
+              <Select
+                value={studentCourseId}
+                onValueChange={setStudentCourseId}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecciona un curso" />
+                </SelectTrigger>
+                <SelectContent>
+                  {courses.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
+            <PhonicsLevelSelector
+              id="stPhonics"
+              label="Nivel fonético inicial"
+              value={studentPhonics}
+              onChange={setStudentPhonics}
+            />
             <div className="space-y-1.5">
               <Label htmlFor="stNotes">Observaciones pedagógicas</Label>
               <Textarea
@@ -635,15 +630,12 @@ export default function TeacherDashboardPage() {
             </DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSaveStudentEdit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="editPhonics">Nivel fonético actual</Label>
-              <Input
-                id="editPhonics"
-                value={editPhonics}
-                onChange={(e) => setEditPhonics(e.target.value)}
-                required
-              />
-            </div>
+            <PhonicsLevelSelector
+              id="editPhonics"
+              label="Nivel fonético actual"
+              value={editPhonics}
+              onChange={setEditPhonics}
+            />
             <div className="space-y-2">
               <Label htmlFor="editNotes">Notas pedagógicas</Label>
               <Textarea

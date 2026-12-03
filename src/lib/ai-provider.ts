@@ -26,7 +26,7 @@ export function getAIProviderStatus() {
   const defaultModelMap: Record<AIProviderName, string> = {
     groq: "llama-3.3-70b-versatile",
     openai: "gpt-4o-mini",
-    gemini: "gemini-2.5-flash",
+    gemini: "gemini-3.5-flash-lite",
     ollama: "llama3",
     mock: "phonics-simulator-v1",
   };
