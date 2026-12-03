@@ -2,11 +2,20 @@
 
 Plataforma educativa Full Stack construida con **Next.js (App Router)**, **React**, **TailwindCSS**, **shadcn/ui**, **Prisma ORM** y **Supabase (PostgreSQL)**. Integra generación algorítmica de libros decodificables (*Decodable Readers*) validados con Zod y el asistente pedagógico especializado **PhonicsExpert AI** en fonética sintética (*Synthetic Phonics*).
 
+## Enlace en producción y cuentas de prueba
+
+- **Aplicación desplegada en Vercel**: https://rooreads-felipe.vercel.app/
+
+| Rol | Nombre | Correo electrónico | Contraseña |
+| :--- | :--- | :--- | :--- |
+| **Profesor (`ADMIN`)** | Profe Felipe | `felipe.cadavidr+profesor@udea.edu.co` | `Wc2zwx3AvU9` |
+| **Estudiante (`USER`)** | Juanito Perez | `felipe.cadavidr+estudiante@udea.edu.co` | `Wc2zwx3AvU9` |
+
 ---
 
 ## Integrantes
 
-- *(Agregar nombres de los integrantes del equipo aquí)*
+- *Felipe Cadavid Rincon - felipe.cadavidr@udea.edu.co*
 
 ---
 
@@ -93,26 +102,21 @@ Plataforma educativa Full Stack construida con **Next.js (App Router)**, **React
 - **Profesor (`ADMIN`) — Profe Felipe**: `felipe.cadavidr+profesor@udea.edu.co` / `Wc2zwx3AvU9`
 - **Estudiante (`USER`) — Juanito Perez**: `felipe.cadavidr+estudiante@udea.edu.co` / `Wc2zwx3AvU9`
 
-### Cuentas adicionales creadas por el seed
-- **Maestro (`ADMIN`)**: `maestro@rooreads.edu` / `Teacher123!`
-- **Estudiante 1 (`USER`)**: `sofia@rooreads.edu` / `Student123!`
-- **Estudiante 2 (`USER`)**: `tomas@rooreads.edu` / `Student123!`
-
 ---
 
 ## 5. Despliegue en Vercel
 
-1. Sube el repositorio a GitHub (asegúrate de **nunca** subir `.env`).
-2. Importa el repositorio en [Vercel](https://vercel.com).
-3. Configura en **Project Settings → Environment Variables**:
+- **URL pública actual**: https://rooreads-felipe.vercel.app/
+
+1. Configura en **Settings → Environments → Production → Environment Variables**:
    - `DATABASE_URL`
    - `DIRECT_URL`
    - `NEXTAUTH_SECRET`
-   - `NEXTAUTH_URL` (URL pública asignada por Vercel, ej. `https://rooreads.vercel.app`)
-   - `AI_PROVIDER`
+   - `NEXTAUTH_URL` (`https://rooreads-felipe.vercel.app`)
+   - `AI_PROVIDER` (`gemini`)
    - `AI_PROVIDER_API_KEY`
-   - `AI_MODEL_NAME`
-4. Vercel ejecutará automáticamente `npm run build` (`prisma generate && next build`).
+   - `AI_MODEL_NAME` (`gemini-3.5-flash-lite`)
+2. Despliega manualmente con Vercel CLI (`npx vercel --prod`) o mediante integración con GitHub. Vercel ejecutará automáticamente `npm run build` (`prisma generate && next build`).
 
 ---
 
